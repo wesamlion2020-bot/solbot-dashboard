@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>SOL SYSTEM V4 PRO</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<header><div class="brand">SOL <span>SYSTEM</span></div><small>V4 PRO • CONTROL CENTER</small></header>
+<main><section class="hero"><h1>Server Control Center</h1><p>Configure bot features, embeds and command availability.</p></section>
+<div class="grid">
+<section class="panel"><h2>Embed Builder</h2><label>Enable embeds <input id="embeds" type="checkbox" {{'checked' if config.embeds else ''}}></label>
+<label>Embed color <input id="embed_color" type="color" value="{{config.embed_color}}"></label>
+<label>Embed title <input id="embed_title" value="{{config.embed_title}}"></label>
+<label>Footer <input id="embed_footer" value="{{config.embed_footer}}"></label>
+<label>Timestamp <input id="timestamp" type="checkbox" {{'checked' if config.timestamp else ''}}></label></section>
+<section class="panel"><h2>Auto Moderation</h2>
+{% for key,label in [('anti_spam','Anti Spam'),('anti_links','Block Links'),('anti_invites','Block Discord Invites'),('anti_raid','Anti Raid (setting)')] %}
+<label>{{label}} <input data-group="automod" data-key="{{key}}" type="checkbox" {{'checked' if config.automod.get(key) else ''}}></label>{% endfor %}</section>
+<section class="panel"><h2>Community Modules</h2>
+{% for key,label in [('welcome','Welcome Messages'),('logs','Logging'),('tickets','Tickets'),('leveling','Leveling'),('economy','Economy'),('temp_voice','Temporary Voice')] %}
+<label>{{label}} <input data-module="{{key}}" type="checkbox" {{'checked' if config.get(key,{}).get('enabled') else ''}}></label>{% endfor %}
+<label>Welcome Channel ID <input id="welcome_channel" value="{{config.welcome.channel_id}}"></label>
+<label>Welcome message <input id="welcome_message" value="{{config.welcome.message}}"></label></section>
+<section class="panel"><h2>Command Manager</h2><p>Toggle commands; the bot checks these settings during sync.</p>
+{% for name,opts in config.commands.items() %}<label>{{name}} <input data-command="{{name}}" type="checkbox" {{'checked' if opts.enabled else ''}}></label>{% endfor %}</section>
+</div><button id="save">SAVE SETTINGS</button><p id="status"></p></main>
+<script>
+document.getElementById('save').onclick=async()=>{
+const d={}; ['embeds','timestamp'].forEach(k=>d[k]=document.getElementById(k).checked);
+['embed_color','embed_title','embed_footer'].forEach(k=>d[k]=document.getElementById(k).value);
+d.automod={};document.querySelectorAll('[data-group]').forEach(x=>d.automod[x.dataset.key]=x.checked);
+['welcome','logs','tickets','leveling','economy','temp_voice'].forEach(k=>d[k]={enabled:!!document.querySelector('[data-module="'+k+'"]').checked});
+d.welcome.channel_id=document.getElementById('welcome_channel').value;d.welcome.message=document.getElementById('welcome_message').value;
+d.commands={};document.querySelectorAll('[data-command]').forEach(x=>d.commands[x.dataset.command]={enabled:x.checked});
+let r=await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+document.getElementById('status').textContent=(await r.json()).message;
+};
+</script></body></html>
